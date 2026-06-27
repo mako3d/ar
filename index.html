@@ -5,10 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
   <title>Cubo em Realidade Aumentada</title>
   
-  <!-- A-Frame (Biblioteca para renderização 3D) -->
-  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
-  <!-- AR.js para A-Frame (Abre a câmera do celular e faz o tracking de AR diretamente no navegador) -->
-  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+  <!-- A-Frame (Renderização 3D e WebXR nativo) -->
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
 
   <style>
     * {
@@ -27,40 +25,62 @@
       background-color: #000000;
     }
 
-    /* Menu de Inicialização (Tela Cheia) */
+    /* Vídeo da Câmera Real (Fallback para dispositivos sem WebXR nativo ou desktops) */
+    #webcam-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      display: none;
+    }
+
+    /* Tela de Canvas 3D do A-Frame posicionada perfeitamente acima do vídeo */
+    a-scene {
+      position: absolute !important;
+      top: 0;
+      left: 0;
+      width: 100% !important;
+      height: 100% !important;
+      z-index: 1;
+    }
+
+    /* Menu Inicial Clean */
     #menu-overlay {
       position: fixed;
       top: 0;
       left: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at center, #111118 0%, #050508 100%);
+      background: radial-gradient(circle at center, #111116 0%, #050508 100%);
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      z-index: 9999;
+      z-index: 100;
       transition: opacity 0.5s ease-out, visibility 0.5s;
       padding: 24px;
       text-align: center;
     }
 
     .menu-container {
-      max-width: 360px;
+      max-width: 380px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 24px;
+      gap: 20px;
     }
 
     .icon-box {
-      font-size: 4.5rem;
+      font-size: 5rem;
       animation: float 3s ease-in-out infinite;
     }
 
     @keyframes float {
       0% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-10px) rotate(5deg); }
+      50% { transform: translateY(-12px) rotate(8deg); }
       100% { transform: translateY(0px) rotate(0deg); }
     }
 
@@ -72,17 +92,17 @@
     }
 
     p {
-      color: #8e8e93;
+      color: #9ca3af;
       font-size: 0.95rem;
       line-height: 1.5;
     }
 
-    /* O Botão Único de Ação */
+    /* Botão Único de Entrada */
     .btn-primary {
       background: #00ff88;
       color: #000000;
       border: none;
-      padding: 16px 32px;
+      padding: 16px 36px;
       font-size: 1.1rem;
       font-weight: 700;
       border-radius: 50px;
@@ -91,14 +111,15 @@
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       text-transform: uppercase;
       letter-spacing: 0.05em;
+      margin-top: 10px;
     }
 
     .btn-primary:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
       box-shadow: 0 4px 12px rgba(0, 255, 136, 0.2);
     }
 
-    /* HUD de instrução pós-abertura */
+    /* HUD de status superior */
     #ar-hud {
       position: fixed;
       top: 20px;
@@ -111,61 +132,63 @@
       color: #ffffff;
       font-size: 0.85rem;
       font-weight: 600;
-      z-index: 1000;
+      z-index: 50;
       pointer-events: none;
       display: none;
       text-align: center;
       box-shadow: 0 4px 20px rgba(0,0,0,0.5);
     }
-
-    /* Ajuste para o vídeo da câmera do AR.js */
-    .a-canvas {
-      z-index: 1;
-    }
   </style>
 </head>
 <body>
 
-  <!-- Menu de Entrada (1 Único Botão) -->
+  <!-- Vídeo da câmera física (Usado para renderizar o ambiente real na tela atrás do 3D) -->
+  <video id="webcam-video" autoplay playsinline muted></video>
+
+  <!-- Menu de Boas-vindas (1 Único Botão) -->
   <div id="menu-overlay">
     <div class="menu-container">
-      <div class="icon-box">🧊</div>
+      <div class="icon-box">Cube 🧊</div>
       <div>
         <h1>Cubo em Realidade Aumentada</h1>
-        <p style="margin-top: 8px;">Dê permissão à câmera para projetar o cubo 3D no seu ambiente físico.</p>
+        <p style="margin-top: 8px;">Inicie para abrir a câmera física do seu celular e projetar o cubo 3D sobre o ambiente real.</p>
       </div>
       <button class="btn-primary" id="btn-start">Abrir Câmera</button>
     </div>
   </div>
 
-  <!-- HUD Informativo ao entrar no AR -->
+  <!-- HUD superior indicando câmera ativa -->
   <div id="ar-hud">
-    Câmera Ativa • Cubo projetado à sua frente 🧊
+    Câmera Ativa • Cubo projetado no ambiente 🧊
   </div>
 
-  <!-- Cena 3D AR.js -->
-  <!-- 'vr-mode-ui="enabled: false"' remove botões desnecessários -->
-  <!-- 'arjs="sourceType: webcam; debugUIEnabled: false;"' ativa a câmera do celular -->
+  <!-- Cena A-Frame habilitada com WebXR para AR real de projeção em superfícies (Hit-Testing) -->
   <a-scene 
-    embedded 
+    webxr="optionalFeatures: hit-test, local-floor; referenceSpaceType: local-floor;"
     vr-mode-ui="enabled: false"
-    arjs="sourceType: webcam; debugUIEnabled: false;"
+    renderer="alpha: true; colorManagement: true;"
   >
     
-    <!-- Luzes do Ambiente -->
-    <a-entity light="type: ambient; color: #ffffff; intensity: 1.2;"></a-entity>
-    <a-entity light="type: directional; color: #00ff88; intensity: 0.8;" position="1 3 2"></a-entity>
+    <!-- Mira Circular (Reticle) para alinhar e fixar o cubo no chão ou superfícies do mundo físico -->
+    <a-entity id="reticle" visible="false">
+      <a-ring rotation="-90 0 0" radius-inner="0.08" radius-outer="0.10" color="#00ff88"></a-ring>
+      <a-circle rotation="-90 0 0" radius="0.015" color="#00ff88"></a-circle>
+    </a-entity>
 
-    <!-- O Cubo 3D Projetado -->
-    <!-- Ele fica fixo a uma curta distância (1.5 metros) à frente da câmera original (0 0 -1.5) -->
+    <!-- O Cubo Holográfico projetado no ambiente do jogador -->
     <a-box 
+      id="ar-cube"
       position="0 0 -1.5" 
-      scale="0.4 0.4 0.4"
+      scale="0.35 0.35 0.35"
       material="color: #00ff88; roughness: 0.2; metalness: 0.5; opacity: 0.9;"
-      animation="property: rotation; to: 360 360 0; dur: 8000; loop: true; easing: linear"
+      animation="property: rotation; to: 0 360 0; dur: 8000; loop: true; easing: linear"
     ></a-box>
 
-    <!-- Câmera do AR -->
+    <!-- Iluminação integrada para dar volume 3D ao cubo sobre a câmera real -->
+    <a-entity light="type: ambient; intensity: 1.1;"></a-entity>
+    <a-entity light="type: directional; intensity: 0.8;" position="1 2.5 1"></a-entity>
+
+    <!-- Câmera virtual do A-Frame -->
     <a-entity camera></a-entity>
 
   </a-scene>
@@ -174,19 +197,116 @@
     const btnStart = document.getElementById('btn-start');
     const menuOverlay = document.getElementById('menu-overlay');
     const arHud = document.getElementById('ar-hud');
+    const webcamVideo = document.getElementById('webcam-video');
+    const sceneEl = document.querySelector('a-scene');
+    const arCube = document.getElementById('ar-cube');
+    const reticle = document.getElementById('reticle');
 
-    btnStart.addEventListener('click', () => {
-      // 1. Esconde o menu de entrada com um efeito suave de fade
+    // Registrar o componente customizado de Hit Testing (Detecção de chão/superfícies)
+    if (!AFRAME.components['ar-hit-test']) {
+      AFRAME.registerComponent('ar-hit-test', {
+        init: function () {
+          this.xrHitTestSource = null;
+          this.viewerSpace = null;
+          this.refSpace = null;
+
+          // Monitora a entrada no modo AR nativo do WebXR
+          this.el.sceneEl.addEventListener('enter-vr', () => {
+            const session = this.el.sceneEl.xrSession;
+            if (!session) return;
+            
+            session.requestReferenceSpace('viewer').then((space) => {
+              this.viewerSpace = space;
+              session.requestHitTestSource({ space: this.viewerSpace }).then((source) => {
+                this.xrHitTestSource = source;
+              });
+            });
+
+            session.requestReferenceSpace('local-floor').then((space) => {
+              this.refSpace = space;
+            });
+
+            // Ao dar um toque na tela em modo AR nativo, reposiciona o cubo no chão físico detectado
+            session.addEventListener('select', () => {
+              if (reticle.getAttribute('visible') === 'true') {
+                const newPos = reticle.getAttribute('position');
+                arCube.setAttribute('position', newPos);
+                
+                // Efeito visual animado de pulsação ao colocar o cubo no chão plano
+                arCube.setAttribute('animation__bounce', {
+                  property: 'scale',
+                  from: '0.1 0.1 0.1',
+                  to: '0.35 0.35 0.35',
+                  dur: 350,
+                  easing: 'easeOutBack'
+                });
+              }
+            });
+          });
+
+          this.el.sceneEl.addEventListener('exit-vr', () => {
+            this.xrHitTestSource = null;
+            this.viewerSpace = null;
+            this.refSpace = null;
+          });
+        },
+
+        tick: function () {
+          if (!this.xrHitTestSource || !this.refSpace) {
+            reticle.setAttribute('visible', 'false');
+            return;
+          }
+
+          const frame = this.el.sceneEl.frame;
+          if (!frame) return;
+
+          const hitTestResults = frame.getHitTestResults(this.xrHitTestSource);
+          if (hitTestResults.length > 0) {
+            const pose = hitTestResults[0].getPose(this.refSpace);
+            reticle.setAttribute('visible', 'true');
+            
+            const pos = pose.transform.position;
+            reticle.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
+          } else {
+            reticle.setAttribute('visible', 'false');
+          }
+        }
+      });
+    }
+
+    // Injetar o componente de controle de AR na cena
+    sceneEl.setAttribute('ar-hit-test', '');
+
+    btnStart.addEventListener('click', async () => {
+      // 1. Ocultar o menu inicial com transição de fade suave
       menuOverlay.style.opacity = '0';
-      menuOverlay.style.visibility = 'hidden';
-      
-      // 2. Exibe o HUD informativo sobre a câmera ativa
+      setTimeout(() => {
+        menuOverlay.style.visibility = 'hidden';
+        menuOverlay.style.display = 'none';
+      }, 500);
+
+      // 2. Exibe o HUD informativo indicando que a câmera está ativa
       arHud.style.display = 'block';
 
-      // 3. Inicializa o áudio se necessário para ativar permissões de interação
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+      // 3. Inicializa e ativa a câmera física (Webcam) diretamente no fundo da cena
+      // Isso impede telas pretas e garante o feed real no celular ou computadores de mesa
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+          audio: false
+        });
+        webcamVideo.srcObject = stream;
+        webcamVideo.style.display = 'block';
+      } catch (err) {
+        console.warn("Não foi possível acessar a câmera do dispositivo:", err);
+      }
+
+      // 4. Se o navegador suportar WebXR nativo (Android Chrome com ARCore), ativa a experiência de realidade aumentada nativa
+      if (navigator.xr && navigator.xr.isSessionSupported) {
+        const arSupported = await navigator.xr.isSessionSupported('immersive-ar');
+        if (arSupported) {
+          sceneEl.enterVR(); // Aciona o modo AR nativo integrado
+        }
       }
     });
   </script>
