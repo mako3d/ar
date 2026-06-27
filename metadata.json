@@ -1,0 +1,6 @@
+{
+  "name": "Realidade Aumentada - Cubo no Chão",
+  "description": "Um aplicativo de Realidade Aumentada (AR) super simples e interativo que projeta um cubo 3D no chão do ambiente real usando A-Frame e a câmera do celular.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
