@@ -3,29 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-  <title>Realidade Aumentada - Cubo no Chão</title>
+  <title>Cubo em Realidade Aumentada</title>
   
-  <!-- Biblioteca A-Frame para WebXR e AR 3D -->
-  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
-  
-  <!-- Google Fonts para tipografia premium -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- A-Frame (Biblioteca para renderização 3D) -->
+  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+  <!-- AR.js para A-Frame (Abre a câmera do celular e faz o tracking de AR diretamente no navegador) -->
+  <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
 
   <style>
-    :root {
-      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      --font-mono: 'Space Mono', monospace;
-      --bg-glass: rgba(13, 17, 23, 0.75);
-      --border-glass: rgba(255, 255, 255, 0.1);
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --color-primary: #00ff88;
-      --color-primary-rgb: 0, 255, 136;
-      --color-danger: #ff3b30;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
@@ -38,949 +23,170 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: var(--font-sans);
-      background-color: #050508;
-      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #000000;
     }
 
-    /* Contêiner de Interface do Usuário */
-    #ui-container {
-      position: absolute;
+    /* Menu de Inicialização (Tela Cheia) */
+    #menu-overlay {
+      position: fixed;
       top: 0;
       left: 0;
       width: 100%;
       height: 100%;
-      z-index: 10;
-      pointer-events: none; /* Deixa passar cliques para o A-Frame */
+      background: radial-gradient(circle at center, #111118 0%, #050508 100%);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      padding: 16px;
-    }
-
-    #ui-container * {
-      pointer-events: auto; /* Reativa cliques para elementos de UI */
-    }
-
-    /* Glassmorphism general style */
-    .glass-panel {
-      background: var(--bg-glass);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--border-glass);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    /* HUD Superior */
-    header {
-      width: 100%;
-      max-width: 480px;
-      margin: 0 auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .brand {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .brand h1 {
-      font-size: 1rem;
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      text-transform: uppercase;
-      background: linear-gradient(135deg, #ffffff, #888888);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .brand p {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      font-family: var(--font-mono);
-    }
-
-    /* Badge de status */
-    .badge {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 9999px;
-      padding: 4px 10px;
-      font-size: 0.65rem;
-      font-family: var(--font-mono);
-      font-weight: 600;
-      letter-spacing: 0.05em;
-    }
-
-    .pulse-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background-color: #3b82f6;
-      box-shadow: 0 0 10px #3b82f6;
-      animation: pulse 1.5s infinite;
-    }
-
-    @keyframes pulse {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(59, 130, 246, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
-    }
-
-    /* Painel Lateral / Controle Flutuante */
-    .controls-wrapper {
-      width: 100%;
-      max-width: 480px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    /* Dicas/Instruções Dinâmicas */
-    .instructions-box {
-      font-size: 0.8rem;
-      line-height: 1.4;
-      text-align: center;
-      background: rgba(13, 17, 23, 0.85);
-      border-left: 3px solid var(--color-primary);
-      padding: 10px 14px;
-      border-radius: 8px;
-    }
-
-    .instructions-box span {
-      display: block;
-      font-weight: 700;
-      color: var(--color-primary);
-      margin-bottom: 2px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      text-transform: uppercase;
-    }
-
-    /* Configurações do Cubo */
-    .settings-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .setting-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .setting-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      font-family: var(--font-mono);
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-    }
-
-    /* Opções de cores em grade circular */
-    .color-grid {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-
-    .color-option {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      cursor: pointer;
-      border: 2px solid transparent;
-      transition: transform 0.2s, border-color 0.2s;
-      position: relative;
-    }
-
-    .color-option:hover {
-      transform: scale(1.1);
-    }
-
-    .color-option.active {
-      border-color: #ffffff;
-      transform: scale(1.15);
-      box-shadow: 0 0 12px var(--opt-color);
-    }
-
-    /* Opções de tamanho (Botões segmentados) */
-    .segmented-control {
-      display: flex;
-      background: rgba(255, 255, 255, 0.05);
-      padding: 3px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .segment-button {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 8px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .segment-button.active {
-      background: rgba(255, 255, 255, 0.15);
-      color: #ffffff;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-    }
-
-    /* Opções de Estilo */
-    .style-grid {
-      display: flex;
-      gap: 8px;
-    }
-
-    .style-button {
-      flex: 1;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--text-muted);
-      font-size: 0.7rem;
-      font-weight: 500;
-      padding: 6px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s;
-      text-transform: capitalize;
-    }
-
-    .style-button:hover {
-      background: rgba(255, 255, 255, 0.06);
-    }
-
-    .style-button.active {
-      border-color: var(--color-primary);
-      color: var(--color-primary);
-      background: rgba(var(--color-primary-rgb), 0.05);
-    }
-
-    /* Barra de Botões de Ação */
-    .actions-row {
-      display: flex;
-      gap: 10px;
-    }
-
-    .action-btn {
-      flex: 1;
-      display: flex;
-      align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 12px;
-      border-radius: 12px;
-      font-family: var(--font-sans);
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      border: none;
-    }
-
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: #ffffff;
-    }
-
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-
-    .btn-danger {
-      background: rgba(255, 59, 48, 0.15);
-      border: 1px solid rgba(255, 59, 48, 0.25);
-      color: #ff453a;
-    }
-
-    .btn-danger:hover {
-      background: rgba(255, 59, 48, 0.25);
-    }
-
-    /* Modal de Ajuda / QR */
-    .modal-overlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(3, 3, 5, 0.85);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 100;
-      display: none; /* Controlado via JS */
       align-items: center;
-      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease-out, visibility 0.5s;
       padding: 24px;
+      text-align: center;
     }
 
-    .modal-content {
-      width: 100%;
-      max-width: 400px;
+    .menu-container {
+      max-width: 360px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
-      position: relative;
+      align-items: center;
+      gap: 24px;
     }
 
-    .modal-close {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 1.2rem;
-      transition: color 0.2s;
+    .icon-box {
+      font-size: 4.5rem;
+      animation: float 3s ease-in-out infinite;
     }
 
-    .modal-close:hover {
+    @keyframes float {
+      0% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(5deg); }
+      100% { transform: translateY(0px) rotate(0deg); }
+    }
+
+    h1 {
       color: #ffffff;
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
     }
 
-    .modal-title {
+    p {
+      color: #8e8e93;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    /* O Botão Único de Ação */
+    .btn-primary {
+      background: #00ff88;
+      color: #000000;
+      border: none;
+      padding: 16px 32px;
       font-size: 1.1rem;
       font-weight: 700;
-      letter-spacing: -0.01em;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding-bottom: 10px;
-    }
-
-    .modal-step {
-      display: flex;
-      gap: 12px;
-      font-size: 0.8rem;
-      line-height: 1.4;
-    }
-
-    .step-number {
-      font-family: var(--font-mono);
-      background: rgba(var(--color-primary-rgb), 0.1);
-      color: var(--color-primary);
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-weight: 700;
-      font-size: 0.75rem;
-    }
-
-    .qr-container {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      background: rgba(255,255,255,0.02);
-      border: 1px solid rgba(255,255,255,0.05);
-      padding: 16px;
-      border-radius: 12px;
-      margin-top: 6px;
-    }
-
-    .qr-img {
-      background: #ffffff;
-      padding: 8px;
-      border-radius: 8px;
-      width: 130px;
-      height: 130px;
-    }
-
-    .qr-url {
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      word-break: break-all;
-      text-align: center;
-      max-width: 240px;
-    }
-
-    /* Customizing A-Frame VR/AR buttons */
-    .a-enter-vr {
-      position: absolute !important;
-      right: 16px !important;
-      bottom: 172px !important; /* Move above controls */
-      z-index: 50 !important;
-      transition: transform 0.2s;
-    }
-    
-    .a-enter-vr-button {
-      background-color: var(--bg-glass) !important;
-      border: 1px solid var(--border-glass) !important;
-      border-radius: 12px !important;
-      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
-      width: 54px !important;
-      height: 54px !important;
-      background-size: 28px 28px !important;
-    }
-
-    .a-enter-vr-button::before {
-      content: "ENTRAR EM AR";
-      position: absolute;
-      right: 64px;
-      top: 14px;
-      font-family: var(--font-sans);
-      font-size: 0.7rem;
-      font-weight: 800;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 255, 136, 0.4);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      text-transform: uppercase;
       letter-spacing: 0.05em;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+      box-shadow: 0 4px 12px rgba(0, 255, 136, 0.2);
+    }
+
+    /* HUD de instrução pós-abertura */
+    #ar-hud {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px 24px;
+      border-radius: 30px;
       color: #ffffff;
-      background: var(--bg-glass);
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border-glass);
-      white-space: nowrap;
+      font-size: 0.85rem;
+      font-weight: 600;
+      z-index: 1000;
       pointer-events: none;
-      opacity: 0.9;
+      display: none;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
     }
 
-    /* Badge para contador de cubos */
-    .cube-counter {
-      background: rgba(var(--color-primary-rgb), 0.1);
-      border: 1px solid rgba(var(--color-primary-rgb), 0.2);
-      color: var(--color-primary);
-      border-radius: 6px;
-      padding: 2px 6px;
-      font-family: var(--font-mono);
-      font-size: 0.65rem;
-      font-weight: 700;
-    }
-
-    /* Ocultar elementos nativos de VR se não precisarmos */
-    .a-enter-vr-button[title*="VR"] {
-      display: none !important;
+    /* Ajuste para o vídeo da câmera do AR.js */
+    .a-canvas {
+      z-index: 1;
     }
   </style>
 </head>
 <body>
 
-  <!-- UI Overlay -->
-  <div id="ui-container">
-    
-    <!-- Cabeçalho (HUD Superior) -->
-    <header class="glass-panel">
-      <div class="brand">
-        <h1>Cubo AR <span>🧊</span></h1>
-        <p>A-Frame WebXR Engine</p>
+  <!-- Menu de Entrada (1 Único Botão) -->
+  <div id="menu-overlay">
+    <div class="menu-container">
+      <div class="icon-box">🧊</div>
+      <div>
+        <h1>Cubo em Realidade Aumentada</h1>
+        <p style="margin-top: 8px;">Dê permissão à câmera para projetar o cubo 3D no seu ambiente físico.</p>
       </div>
-      <div class="badge" id="status-badge">
-        <span class="pulse-dot"></span>
-        Modo Sandbox 3D
-      </div>
-    </header>
-
-    <!-- Controles Inferiores -->
-    <div class="controls-wrapper">
-      
-      <!-- Caixa de Instruções Dinâmicas -->
-      <div class="instructions-box glass-panel">
-        <div id="desktop-instructions">
-          <span>Modo Pré-visualização</span>
-          Clique no chão cinza para posicionar cubos. Arraste para mover a câmera.
-        </div>
-        <div id="ar-instructions" style="display: none;">
-          <span>Câmera AR Ativa</span>
-          Mova a câmera devagar. Quando a mira verde surgir no chão plano, toque na tela para colocar o cubo!
-        </div>
-      </div>
-
-      <!-- Painel Principal de Configurações -->
-      <div class="settings-panel glass-panel">
-        
-        <!-- Seleção de Cor -->
-        <div class="setting-group">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span class="setting-label">Escolha a Cor</span>
-            <span id="placed-count" class="cube-counter">0 Cubos</span>
-          </div>
-          <div class="color-grid">
-            <div class="color-option active" style="background-color: #00ff88; --opt-color: #00ff88" data-color="#00ff88"></div>
-            <div class="color-option" style="background-color: #ff3366; --opt-color: #ff3366" data-color="#ff3366"></div>
-            <div class="color-option" style="background-color: #00ccff; --opt-color: #00ccff" data-color="#00ccff"></div>
-            <div class="color-option" style="background-color: #ffae00; --opt-color: #ffae00" data-color="#ffae00"></div>
-            <div class="color-option" style="background-color: #aa33ff; --opt-color: #aa33ff" data-color="#aa33ff"></div>
-          </div>
-        </div>
-
-        <!-- Seleção de Tamanho -->
-        <div class="setting-group">
-          <span class="setting-label">Tamanho do Cubo</span>
-          <div class="segmented-control">
-            <button class="segment-button" data-size="0.15">Pequeno (15cm)</button>
-            <button class="segment-button active" data-size="0.30">Médio (30cm)</button>
-            <button class="segment-button" data-size="0.50">Grande (50cm)</button>
-          </div>
-        </div>
-
-        <!-- Seleção de Estilo -->
-        <div class="setting-group">
-          <span class="setting-label">Material e Efeito</span>
-          <div class="style-grid">
-            <button class="style-button active" data-style="solid">Sólido</button>
-            <button class="style-button" data-style="wireframe">Aramado</button>
-            <button class="style-button" data-style="hologram">Holograma</button>
-            <button class="style-button" data-style="glowing">Brilhante</button>
-          </div>
-        </div>
-
-        <!-- Botões de Ação -->
-        <div class="actions-row">
-          <button class="action-btn btn-secondary" id="btn-guide">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-            Guia do Celular
-          </button>
-          <button class="action-btn btn-danger" id="btn-clear">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-            Limpar Tudo
-          </button>
-        </div>
-
-      </div>
+      <button class="btn-primary" id="btn-start">Abrir Câmera</button>
     </div>
   </div>
 
-  <!-- Modal de Ajuda -->
-  <div class="modal-overlay" id="help-modal">
-    <div class="modal-content glass-panel">
-      <button class="modal-close" id="btn-modal-close">✕</button>
-      <h2 class="modal-title">Como usar no Celular 📱</h2>
-      
-      <div class="modal-step">
-        <div class="step-number">1</div>
-        <div>Abra esta mesma página no seu celular Android ou iOS. Você pode escanear o QR Code abaixo:</div>
-      </div>
-
-      <div class="qr-container">
-        <img class="qr-img" id="qr-code-img" src="" alt="QR Code para o celular">
-        <span class="qr-url" id="qr-code-url">Carregando URL...</span>
-      </div>
-
-      <div class="modal-step">
-        <div class="step-number">2</div>
-        <div>Clique no botão redondo <strong>"ENTRAR EM AR"</strong> que aparece no canto inferior direito da tela.</div>
-      </div>
-
-      <div class="modal-step">
-        <div class="step-number">3</div>
-        <div>Dê permissão para acessar a câmera e mova o celular devagar para escanear o chão plano do seu quarto ou sala.</div>
-      </div>
-
-      <div class="modal-step">
-        <div class="step-number">4</div>
-        <div>Quando a mira circular verde aparecer no chão físico, toque em qualquer ponto da tela para projetar o cubo 3D!</div>
-      </div>
-    </div>
+  <!-- HUD Informativo ao entrar no AR -->
+  <div id="ar-hud">
+    Câmera Ativa • Cubo projetado à sua frente 🧊
   </div>
 
-  <!-- Cena 3D e Realidade Aumentada (A-Frame) -->
-  <!-- Configuramos para aceitar hit-test do WebXR para Realidade Aumentada -->
+  <!-- Cena 3D AR.js -->
+  <!-- 'vr-mode-ui="enabled: false"' remove botões desnecessários -->
+  <!-- 'arjs="sourceType: webcam; debugUIEnabled: false;"' ativa a câmera do celular -->
   <a-scene 
-    webxr="optionalFeatures: hit-test, local-floor; referenceSpaceType: local;"
-    renderer="colorManagement: true; antialias: true;"
-    cursor="rayOrigin: mouse; fuse: false;"
-    raycaster="objects: #floor-grid;"
-    ar-manager
-    id="scene"
+    embedded 
+    vr-mode-ui="enabled: false"
+    arjs="sourceType: webcam; debugUIEnabled: false;"
   >
     
-    <!-- Céu Cósmico para o Modo Sandbox 3D (Fica transparente/oculto no modo AR real) -->
-    <a-sky id="background-sky" color="#0a0a12"></a-sky>
+    <!-- Luzes do Ambiente -->
+    <a-entity light="type: ambient; color: #ffffff; intensity: 1.2;"></a-entity>
+    <a-entity light="type: directional; color: #00ff88; intensity: 0.8;" position="1 3 2"></a-entity>
 
-    <!-- Luzes do Modo Sandbox Desktop -->
-    <a-entity id="desktop-lights">
-      <a-light type="ambient" color="#333344" intensity="1.5"></a-light>
-      <a-light type="directional" color="#ffffff" intensity="1.2" position="2 4 3"></a-light>
-      <a-light type="directional" color="#00ff88" intensity="0.5" position="-2 2 -1"></a-light>
-    </a-entity>
+    <!-- O Cubo 3D Projetado -->
+    <!-- Ele fica fixo a uma curta distância (1.5 metros) à frente da câmera original (0 0 -1.5) -->
+    <a-box 
+      position="0 0 -1.5" 
+      scale="0.4 0.4 0.4"
+      material="color: #00ff88; roughness: 0.2; metalness: 0.5; opacity: 0.9;"
+      animation="property: rotation; to: 360 360 0; dur: 8000; loop: true; easing: linear"
+    ></a-box>
 
-    <!-- Chão de Grade Virtual para clicar e interagir no Desktop/Sandbox -->
-    <a-plane 
-      id="floor-grid" 
-      rotation="-90 0 0" 
-      width="50" 
-      height="50" 
-      material="color: #161625; roughness: 0.8; metalness: 0.1;"
-      gridhelper="size: 50; divisions: 100; colorCenterLine: #3b82f6; colorGrid: #262635;"
-    ></a-plane>
-
-    <!-- Mira de Alinhamento AR (Reticle) para hit-testing -->
-    <!-- Ele se alinhará automaticamente no chão do ambiente físico durante o modo AR -->
-    <a-entity id="reticle" ar-hit-test-control visible="false">
-      <!-- Círculo maior externo com rotação flat no chão -->
-      <a-ring 
-        rotation="-90 0 0" 
-        radius-inner="0.10" 
-        radius-outer="0.12" 
-        color="#00ff88"
-        material="shader: flat; opacity: 0.9;"
-        animation="property: scale; from: 0.9 0.9 0.9; to: 1.1 1.1 1.1; dur: 800; dir: alternate; loop: true; easing: easeInOutSine"
-      ></a-ring>
-      <!-- Ponto central de confirmação -->
-      <a-circle 
-        rotation="-90 0 0" 
-        radius="0.02" 
-        color="#00ff88" 
-        material="shader: flat; opacity: 0.8;"
-      ></a-circle>
-    </a-entity>
-
-    <!-- Contêiner de todos os cubos 3D criados -->
-    <a-entity id="cube-container"></a-entity>
-
-    <!-- Câmera principal (Controlável no Desktop pelo mouse) -->
-    <a-entity id="cameraRig" position="0 1.6 2.5">
-      <a-entity 
-        id="camera" 
-        camera 
-        look-controls="pointerLockEnabled: false" 
-        wasd-controls="acceleration: 15"
-      ></a-entity>
-    </a-entity>
+    <!-- Câmera do AR -->
+    <a-entity camera></a-entity>
 
   </a-scene>
 
-  <!-- Lógica da Aplicação -->
   <script>
-    // Parâmetros de Estado
-    let currentSize = 0.30;
-    let currentColor = '#00ff88';
-    let currentStyle = 'solid';
+    const btnStart = document.getElementById('btn-start');
+    const menuOverlay = document.getElementById('menu-overlay');
+    const arHud = document.getElementById('ar-hud');
 
-    // Gerador de Som Sintético usando Web Audio API (Totalmente offline e inline)
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    
-    function playSound(type) {
+    btnStart.addEventListener('click', () => {
+      // 1. Esconde o menu de entrada com um efeito suave de fade
+      menuOverlay.style.opacity = '0';
+      menuOverlay.style.visibility = 'hidden';
+      
+      // 2. Exibe o HUD informativo sobre a câmera ativa
+      arHud.style.display = 'block';
+
+      // 3. Inicializa o áudio se necessário para ativar permissões de interação
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') {
         audioCtx.resume();
-      }
-      
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-
-      if (type === 'place') {
-        // Som agudo de colocação de bloco (Sci-fi)
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(280, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(750, audioCtx.currentTime + 0.18);
-        
-        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-        
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.18);
-      } else if (type === 'clear') {
-        // Som grave descendente de remoção
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.35);
-        
-        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-        
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
-      } else if (type === 'click') {
-        // Clique rápido do botão da UI
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.05);
-      }
-    }
-
-    // Registrar o componente A-Frame personalizado para o Hit Testing do WebXR AR
-    AFRAME.registerComponent('ar-hit-test-control', {
-      init: function () {
-        this.xrHitTestSource = null;
-        this.viewerSpace = null;
-        this.refSpace = null;
-        
-        this.el.sceneEl.addEventListener('enter-vr', () => {
-          if (this.el.sceneEl.is('ar-mode')) {
-            const session = this.el.sceneEl.xrSession;
-            if (!session) return;
-            
-            session.requestReferenceSpace('viewer').then((space) => {
-              this.viewerSpace = space;
-              session.requestHitTestSource({ space: this.viewerSpace }).then((source) => {
-                this.xrHitTestSource = source;
-              });
-            });
-
-            session.requestReferenceSpace('local').then((space) => {
-              this.refSpace = space;
-            });
-          }
-        });
-
-        this.el.sceneEl.addEventListener('exit-vr', () => {
-          this.xrHitTestSource = null;
-          this.viewerSpace = null;
-          this.refSpace = null;
-        });
-      },
-
-      tick: function () {
-        if (!this.xrHitTestSource || !this.refSpace) {
-          this.el.setAttribute('visible', 'false');
-          return;
-        }
-
-        const frame = this.el.sceneEl.frame;
-        if (!frame) return;
-
-        const hitTestResults = frame.getHitTestResults(this.xrHitTestSource);
-        if (hitTestResults.length > 0) {
-          const pose = hitTestResults[0].getPose(this.refSpace);
-          this.el.setAttribute('visible', 'true');
-          
-          const position = pose.transform.position;
-          const orientation = pose.transform.orientation;
-          
-          this.el.object3D.position.set(position.x, position.y, position.z);
-          this.el.object3D.quaternion.set(orientation.x, orientation.y, orientation.z, orientation.w);
-        } else {
-          this.el.setAttribute('visible', 'false');
-        }
-      }
-    });
-
-    // Registrar o componente gerenciador da cena (AR Manager)
-    AFRAME.registerComponent('ar-manager', {
-      init: function () {
-        const sceneEl = this.el;
-        const reticle = document.querySelector('#reticle');
-
-        // Monitorar mudança para modo AR Real
-        sceneEl.addEventListener('enter-vr', () => {
-          if (sceneEl.is('ar-mode')) {
-            // Atualizar status e dicas na tela
-            document.getElementById('status-badge').innerHTML = '<span class="pulse-dot" style="background-color: #00ff88; box-shadow: 0 0 10px #00ff88;"></span>Modo AR Ativo';
-            document.getElementById('ar-instructions').style.display = 'block';
-            document.getElementById('desktop-instructions').style.display = 'none';
-            
-            // Esconder utilitários do modo Sandbox desktop
-            document.querySelector('#floor-grid').setAttribute('visible', 'false');
-            document.querySelector('#background-sky').setAttribute('visible', 'false');
-            document.querySelector('#desktop-lights').setAttribute('visible', 'false');
-            
-            // Ouvir o evento de toque/seleção do WebXR AR
-            const session = sceneEl.xrSession;
-            if (session) {
-              session.addEventListener('select', () => {
-                if (reticle && reticle.getAttribute('visible') === 'true') {
-                  const pos = reticle.object3D.position;
-                  this.spawnCube(pos);
-                }
-              });
-            }
-          }
-        });
-
-        // Monitorar volta do modo AR para 3D normal
-        sceneEl.addEventListener('exit-vr', () => {
-          document.getElementById('status-badge').innerHTML = '<span class="pulse-dot" style="background-color: #3b82f6; box-shadow: 0 0 10px #3b82f6;"></span>Modo Sandbox 3D';
-          document.getElementById('ar-instructions').style.display = 'none';
-          document.getElementById('desktop-instructions').style.display = 'block';
-          
-          // Re-ativar elementos do desktop
-          document.querySelector('#floor-grid').setAttribute('visible', 'true');
-          document.querySelector('#background-sky').setAttribute('visible', 'true');
-          document.querySelector('#desktop-lights').setAttribute('visible', 'true');
-        });
-
-        // Captura de clique no chão virtual (Modo Sandbox Desktop)
-        sceneEl.addEventListener('click', (evt) => {
-          if (sceneEl.is('ar-mode')) return; // Tratado pelo WebXR 'select'
-          
-          const intersection = evt.detail.intersection;
-          if (intersection && intersection.el.id === 'floor-grid') {
-            const pos = intersection.point;
-            this.spawnCube(pos);
-          }
-        });
-      },
-
-      // Função unificada para gerar o cubo 3D
-      spawnCube: function (position) {
-        const container = document.querySelector('#cube-container');
-        const newCube = document.createElement('a-box');
-        
-        // Define as dimensões desejadas
-        newCube.setAttribute('width', currentSize);
-        newCube.setAttribute('height', currentSize);
-        newCube.setAttribute('depth', currentSize);
-        
-        // Alinha a base do cubo no chão (posição y elevada pela metade da altura)
-        const adjustedY = position.y + (currentSize / 2);
-        newCube.setAttribute('position', `${position.x} ${adjustedY} ${position.z}`);
-        
-        // Customizar o material conforme o estilo selecionado
-        let materialProperties = `color: ${currentColor}; roughness: 0.15; metalness: 0.45;`;
-        if (currentStyle === 'wireframe') {
-          materialProperties += ` wireframe: true; wireframeLinewidth: 2;`;
-        } else if (currentStyle === 'hologram') {
-          materialProperties += ` opacity: 0.4; transparent: true; roughness: 0.1; metalness: 0.8; emissive: ${currentColor}; emissiveIntensity: 0.25;`;
-        } else if (currentStyle === 'glowing') {
-          materialProperties += ` emissive: ${currentColor}; emissiveIntensity: 0.65; roughness: 0.3;`;
-        } else {
-          materialProperties += ` opacity: 0.95;`;
-        }
-        
-        newCube.setAttribute('material', materialProperties);
-        newCube.setAttribute('class', 'placed-cube');
-        
-        // Adiciona um sutil efeito de surgimento (animação de escala)
-        newCube.setAttribute('animation__scale', {
-          property: 'scale',
-          from: '0 0 0',
-          to: '1 1 1',
-          dur: 450,
-          easing: 'easeOutBack'
-        });
-
-        // Adiciona sutil animação de rotação permanente para dar vida
-        newCube.setAttribute('animation__rotate', {
-          property: 'rotation',
-          to: '0 360 0',
-          dur: 15000,
-          loop: true,
-          easing: 'linear'
-        });
-
-        container.appendChild(newCube);
-        
-        // Reproduz o feedback sonoro
-        playSound('place');
-        
-        // Atualiza a interface
-        updateCubeCount();
-      }
-    });
-
-    // Função para contar quantos cubos foram adicionados
-    function updateCubeCount() {
-      const count = document.querySelectorAll('.placed-cube').length;
-      document.getElementById('placed-count').innerText = `${count} ${count === 1 ? 'Cubo' : 'Cubos'}`;
-    }
-
-    // Inicialização e Eventos da Interface do Usuário (UI)
-    document.addEventListener('DOMContentLoaded', () => {
-      
-      // 1. Ouvinte para trocar a cor do cubo
-      const colorOptions = document.querySelectorAll('.color-option');
-      colorOptions.forEach(opt => {
-        opt.addEventListener('click', () => {
-          colorOptions.forEach(o => o.classList.remove('active'));
-          opt.classList.add('active');
-          currentColor = opt.getAttribute('data-color');
-          playSound('click');
-        });
-      });
-
-      // 2. Ouvinte para trocar o tamanho do cubo
-      const sizeButtons = document.querySelectorAll('[data-size]');
-      sizeButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-          sizeButtons.forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          currentSize = parseFloat(btn.getAttribute('data-size'));
-          playSound('click');
-        });
-      });
-
-      // 3. Ouvinte para trocar o estilo de material do cubo
-      const styleButtons = document.querySelectorAll('[data-style]');
-      styleButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-          styleButtons.forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          currentStyle = btn.getAttribute('data-style');
-          playSound('click');
-        });
-      });
-
-      // 4. Limpar todos os cubos inseridos
-      const btnClear = document.getElementById('btn-clear');
-      btnClear.addEventListener('click', () => {
-        const container = document.querySelector('#cube-container');
-        container.innerHTML = '';
-        playSound('clear');
-        updateCubeCount();
-      });
-
-      // 5. Modal de Orientação e Código QR
-      const btnGuide = document.getElementById('btn-guide');
-      const helpModal = document.getElementById('help-modal');
-      const btnModalClose = document.getElementById('btn-modal-close');
-      const qrImg = document.getElementById('qr-code-img');
-      const qrUrlText = document.getElementById('qr-code-url');
-
-      // Configurar QR code dinamicamente baseado na URL atual
-      const currentUrl = window.location.href;
-      qrUrlText.innerText = currentUrl;
-      // Usando uma API pública rápida de QR Code para gerar a imagem
-      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(currentUrl)}`;
-
-      btnGuide.addEventListener('click', () => {
-        helpModal.style.display = 'flex';
-        playSound('click');
-      });
-
-      btnModalClose.addEventListener('click', () => {
-        helpModal.style.display = 'none';
-        playSound('click');
-      });
-
-      helpModal.addEventListener('click', (e) => {
-        if (e.target === helpModal) {
-          helpModal.style.display = 'none';
-          playSound('click');
-        }
-      });
-    });
-
-    // Customização para carregar as grades do chão de maneira otimizada
-    // Registramos um helper simples para desenhar a grade do chão no modo sandbox desktop
-    AFRAME.registerComponent('gridhelper', {
-      schema: {
-        size: {type: 'number', default: 10},
-        divisions: {type: 'number', default: 10},
-        colorCenterLine: {type: 'color', default: '#ff0000'},
-        colorGrid: {type: 'color', default: '#ffffff'}
-      },
-      init: function () {
-        const data = this.data;
-        const gridHelper = new THREE.GridHelper(data.size, data.divisions, data.colorCenterLine, data.colorGrid);
-        this.el.setObject3D('grid', gridHelper);
       }
     });
   </script>
